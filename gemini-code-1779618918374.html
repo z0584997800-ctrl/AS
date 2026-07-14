@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>עוזר AI מקומי - גרסת הפרימיום המורחבת</title>
+    <style>
+        :root {
+            --primary-color: #3a6073;
+            --primary-hover: #2b4c5e;
+            --chat-bg: rgba(255, 255, 255, 0.96);
+            --text-dark: #2c3e50;
+            --text-light: #7f8c8d;
+            --error-color: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh;
+            color: var(--text-dark);
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* כרטיס הרישום */
+        .card-container {
+            width: 100%; max-width: 480px; background: var(--chat-bg); border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15); padding: 35px; box-sizing: border-box;
+            border: 1px solid rgba(255, 255, 255, 0.3); backdrop-filter: blur(12px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        /* מסך הצ'אט במצב פעיל */
+        .chat-container {
+            width: 100%; max-width: 720px; height: 88vh; background: var(--chat-bg); border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2); display: none; flex-direction: column; overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3); backdrop-filter: blur(12px); opacity: 0;
+            transform: translateY(20px); transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        h2 { text-align: center; margin-top: 0; margin-bottom: 25px; color: var(--text-dark); font-size: 1.7em; font-weight: 700; }
+        .form-group { margin-bottom: 22px; display: flex; flex-direction: column; gap: 8px; }
+        label { font-weight: 600; font-size: 0.88em; color: var(--primary-color); padding-right: 4px; }
+        
+        input[type="text"], input[type="tel"] {
+            padding: 14px 16px; border: 1.5px solid #cbd5e1; border-radius: 12px;
+            font-size: 0.98em; outline: none; color: var(--text-dark); box-sizing: border-box; width: 100%;
+            transition: all 0.25s ease; background-color: rgba(248, 250, 252, 0.7);
+        }
+
+        input:focus { border-color: var(--primary-color); background-color: #ffffff; box-shadow: 0 0 0 4px rgba(58, 96, 115, 0.12); }
+        .error-msg { color: var(--error-color); font-size: 0.8em; font-weight: 500; display: none; padding-right: 4px; }
+
+        .submit-btn {
+            background: linear-gradient(135deg, var(--primary-color), #2c3e50); color: white;
+            border: none; padding: 15px; border-radius: 12px; cursor: pointer; font-size: 1em;
+            font-weight: 600; width: 100%; transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(58, 96, 115, 0.2);
+            margin-top: 10px;
+        }
+
+        .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 15px rgba(58, 96, 115, 0.3); }
+
+        /* עיצוב פנים הצ'אט */
+        .chat-header {
+            background: linear-gradient(135deg, #3a6073, #2c3e50); color: white; padding: 18px 24px;
+            display: flex; justify-content: space-between; align-items: center; font-size: 1.3em; font-weight: 600;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .logout-link {
+            font-size: 0.65em; color: #e2e8f0; cursor: pointer; background: rgba(255, 255, 255, 0.15);
+            padding: 6px 12px; border-radius: 8px; transition: background 0.2s;
+        }
+
+        .logout-link:hover { background: rgba(255, 255, 255, 0.25); color: #ffffff; }
+        .chat-messages { flex: 1; padding: 24px; overflow-y: auto; background-color: rgba(250, 251, 252, 0.85); display: flex; flex-direction: column; gap: 18px; }
+        
+        .message {
+            max-width: 78%; padding: 14px 20px; border-radius: 16px; line-height: 1.6; font-size: 0.96em; white-space: pre-line;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.03); animation: messageAppear 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes messageAppear { from { opacity: 0; transform: scale(0.95) translateY(5px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .user-message { background-color: var(--primary-color); color: white; align-self: flex-start; border-top-right-radius: 0; }
+        .ai-message { background-color: #ffffff; color: var(--text-dark); align-self: flex-end; border-top-left-radius: 0; border: 1px solid #e2e8f0; }
+        
+        .chat-input-area { display: flex; padding: 18px; background: white; border-top: 1px solid #e2e8f0; gap: 12px; box-sizing: border-box; }
+        .chat-input-area input { flex: 1; }
+        .chat-input-area button { width: auto; padding: 0 28px; margin-top: 0; }
+
+        /* עיצוב בר התקדמות החשיבה */
+        .thinking-container { align-self: flex-end; background-color: rgba(255, 255, 255, 0.95); border: 1px dashed #3a6073; border-radius: 16px; border-top-left-radius: 0; padding: 16px 20px; width: 65%; box-sizing: border-box; }
+        .thinking-text { font-size: 0.92em; color: var(--text-dark); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+        
+        .dot-flashing {
+            display: inline-block; position: relative; width: 6px; height: 6px; border-radius: 5px; background-color: #3a6073; animation: dotFlashing 1s infinite linear alternate; animation-delay: .5s;
+        }
+        .dot-flashing::before, .dot-flashing::after { content: ''; display: inline-block; position: absolute; top: 0; width: 6px; height: 6px; border-radius: 5px; background-color: #3a6073; animation: dotFlashing 1s infinite linear alternate; }
+        .dot-flashing::before { left: -12px; animation-delay: 0s; }
+        .dot-flashing::after { left: 12px; animation-delay: 1s; }
+        @keyframes dotFlashing { 0% { background-color: #cbd5e1; } 50%, 100% { background-color: #3a6073; } }
+
+        .progress-bar-container { width: 100%; height: 6px; background-color: #e2e8f0; border-radius: 4px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3a6073, #00b4db); border-radius: 4px; transition: width 0.1s linear; }
+        .chat-messages::-webkit-scrollbar { width: 6px; }
+        .chat-messages::-webkit-scrollbar-track { background: transparent; }
+        .chat-messages::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="card-container" id="registerCard">
+    <h2>טופס רישום למערכת AI</h2>
+    
+    <div class="form-group">
+        <label for="regFirstName">שם פרטי:</label>
+        <input type="text" id="regFirstName" placeholder="ישראל">
+        <div class="error-msg" id="errFirstName">אנא הזן שם תקין (מינימום 2 אותיות)</div>
+    </div>
+    
+    <div class="form-group">
+        <label for="regLastName">שם משפחה:</label>
+        <input type="text" id="regLastName" placeholder="דיין">
+        <div class="error-msg" id="errLastName">אנא הזן שם משפחה תקין (מינימום 2 אותיות)</div>
+    </div>
+    
+    <div class="form-group">
+        <label for="regPhone">מספר טלפון:</label>
+        <input type="tel" id="regPhone" placeholder="טלפון" oninput="cleanPhoneInput(this)">
+        <div class="error-msg" id="errPhone">אנא הזן מספר טלפון תקין</div>
+    </div>
+    
+    <button class="submit-btn" onclick="handleRegistration()">התחבר למערכת של ישראל</button>
+</div>
+
+<div class="chat-container" id="chatCard">
+    <div class="chat-header">
+        <span id="chatHeaderTitle">הצ'אט המשולב</span>
+        <span class="logout-link" onclick="handleLogout()">התנתק</span>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input-area">
+        <input type="text" id="userInput" placeholder="שאל אותי משהו, או בקש 'להרחיב' על ההודעה האחרונה..." onkeypress="handleKeyPress(event)">
+        <button id="sendBtn" class="submit-btn" onclick="sendMessage()">שלח ⮜</button>
+    </div>
+</div>
+
+<script>
+    let userFirstName = "";
+    let userLastName = "";
+    let userPhone = "";
+    
+    // משתנה הזיכרון החכם - שומר את נושא השיחה האחרון שדיברתם עליו!
+    let lastTopicContext = ""; 
+
+    // מאגר המידע המרכזי והמורחב
+    const responses = {
+        "מי אני": () => `אתה קוראים לך ${userFirstName} ${userLastName}, ומספר הטלפון הרשום שלך הוא: ${userPhone}.`,
+        "מה השם שלי": () => `השם המלא שלך הוא ${userFirstName} ${userLastName}.`,
+        "שלום": () => `שלום וברכה ${userFirstName}! במה אוכל לסייע לך היום במערכת המשולבת החכמה?`,
+        "מה שלומך": () => `שלומי מצוין, תודה! שמח לעמוד לשירותך, מר ${userLastName}.`,
+        "תודה": () => `בשמחה רבה, ${userFirstName}! תמיד כאן בשבילך.`,
+        "עזרה": () => `המערכת כוללת זיכרון הקשר חכם ומידע רב:\n• רוח ותורה: תורה, פרשות (במדבר, נשא, בהעלותך, שלח, קרח, חוקת).\n• טכנולוגיה ומעשה: מודלים, טלפון, IVR, מרכזיה, מחשב, קוד, בינה מלאכותית, מכונת כביסה.`,
+        "מי היוצר שלך": () => `ישראל דיין יש תקלה ? 0583283388 רק חירום עם קים תקלה`,
+        "מודלים": () => "**מודלים של בינה מלאכותית (AI Models):**\nמערכות ה-AI בעולם מבוססות על סוגי מודלים שונים המאומנים על כמויות ענק של מידע:\n1. **מודלי שפה (LLM):** מודלים המיועדים להבנה וניתוח טקסט, כמו המערכת הנוכחית.\n2. **מודלי קול ושמע:** מערכות המיועדות לתרגום דיבור לטקסט או לייצור פקודות קוליות חכמות במרכזיות טלפון.\n3. **מודלי ראייה ממוחשבת:** מערכות המסוגלות לזהות עצמים ותמונות.",
+        "בינה מלאכותית": () => "בינה מלאכותית (AI) היא ענף במדעי המחשב העוסק בפיתוח מערכות המסוגלות לבצע משימות המצריכות תבונה אנושית, כגון ניתוח שפה, למידה והסקת מסקנות.",
+
+        "תורה": () => "התורה היא אבן היסוד של עם ישראל. היא כוללת את חמישת חומשי תורה שניתנו מהשמיים ומדריכה את האדם בכל דרכיו – בענייני בין אדם למקום ובין אדם לחברו, במוסר, בהלכה ובאורח חיים ישר.",
+        "במדבר": () => "**חידוש לפרשת במדבר:**\nהציווי 'שְׂאוּ אֶת רֹאשׁ כָּל עֲדַת בְּנֵי יִשְׂרָאֵל' מלמד שהמניין האלוקי אינו סתם ספירה מספרית, אלא לשון הרמה ורוממות. הדבר בא להזכיר לכל יחיד ויחיד בעם שיש לו חשיבות אישית עליונה ותפקיד מיוחד שאין לאף אחד אחר.",
+        "נשא": () => "**חידוש לפרשת נשא:**\nבברכת כהנים נאמר 'יְבָרֶכְךָ ה' וְיִשְׁמְרֶךָ'. חז\"ל מסבירים שהברכה זקוקה לשמירה מיוחדת, כדי שלא תביא את האדם לידי גאווה והתנשאות, אלא תישאר כלי לעשיית חסד וטוב.",
+        "בהעלותך": () => "**חידוש לפרשת בהעלותך:**\nהציווי על המנורה 'בְּהַעֲלֹתְךָ אֶת הַנֵּרֹת' מלמד על דרך החינוך וההשפעה: תפקידו של המשפיע הוא להבעיר את השלהבת שבלב חברו בצורה כזו שהיא 'תהא שלהבת עולה מאליה' – להעניק לו עצמאות וכוח לצמוח לבד.",
+        "שלח": () => "**חידוש לפרשת שלח:**\nחטא המרגלים מלמד על כוחו העצום של הדיבור ועל החומרה של ראיית השלילי. לעומתם, יהושע וכלב הראו לנו את הדרך הנכונה: 'טוֹבָה הָאָרֶץ מְאֹד מְאֹד'. המסר הוא לבחור תמיד בעין טובה, באמונה ובהדגשת החיובי בכל מצב.",
+        "קרח": () => "**חידוש לפרשת קרח:**\nמחלוקת קרח ועדתו היא דוגמה למחלוקת שאינה לשם שמיים, הנובעת מרדיפת כבוד וגורמת להרס ופירוד. לעומת זאת, כוחו של משה רבינו היה ברדיפת השלום והאחדות, שהם הכלי היחיד שמחזיק ברכה לעם ישראל.",
+        "חוקת": () => "**חידוש לפרשת חוקת:**\nחוקת הפרה האדומה היא גזירה שאין לשכל האנושי יכולת להבינה לחלוטין. היא מלמדת אותנו שישנם דברים בחיים ובעבודת הבורא שאנו מקיימים מתוך קבלת עול וענווה, מתוך הבנה שבינתו של הבורא רחבה לאין ערוך משכלנו המוגבל.",
+
+        "טלפון": () => "טלפון הוא מכשיר להעברת קול למרחקים. כיום, רוב מערכות הטלפוניה מבוססות על טכנולוגיית VoIP (דיבור על גבי רשת אינטרנט), המאפשרת גמישות מלאה בניהול קווים ומרכזיות ללא תלות בתשתיות פיזיות ישנות.",
+        "ivr": () => "**מערכות IVR (נתב שיחות אוטומטי):**\nמערכת קולית אינטראקטיבית המנתבת שיחות לפי תפריט מוגדר מראש (כמו שלוחות). היא מאפשרת להשמיע הודעות מוקלטות, לנהל שידורים חיים מתוזמנים לקבוצות מאזינים, ולנהל שלוחות וירטואליות בצורה עצמאית.",
+        "מרכזיה": () => "מרכזיית טלפוניה מנהלת את קווי התקשורת בארגון. היא מאפשרת הפניית שיחות, הגדרת שלוחות פנימיות, מוזיקת המתנה, וחיבור למערכות ניתוב שיחות חכמות.",
+        "מחשב": () => "מחשב הוא מכשיר אלקטרוני המעבד נתונים במהירות אדירה. הלב שלו הוא המעבד (CPU) האחראי על ביצוע הפעולות, וזיכרון ה-RAM המשמש כזיכרון עבודה מהיר וזמני.",
+        "קוד": () => "קוד הוא שפת ההוראות של המחשב. האתר הזה למשל משלב HTML לקביעת המבנה והטקסט, CSS לעיצוב הרקע והאנימציות הויזואליות, ו-JavaScript לניהול הלוגיקה, הזמן ופס האחוזים.",
+        "מכונת כביסה": () => "מכונת כביסה היא מכשיר חשמלי המנקה בגדים וטקסטיל על ידי שילוב של מים, חומרי ניקוי ותנועה סיבובית מכנית של תוף המתכת."
+    };
+
+    // מאגר פסקאות ההרחבה התלויות בזיכרון השיחה האחרון
+    const contextExpansions = {
+        "תורה": "רוצה להעמיק באחת מפרשות חומש במדבר ששמורות אצלי? הקלד את שם הפרשה (למשל: במדבר, שלח או חוקת) ותקבל עליה חידוש ממוקד ומפורט!",
+        "במדבר": "הרחבה לפרשת במדבר: המדרש אומר שהתורה ניתנה במדבר, באש ובמים. למה דווקא בשלושת אלו? ללמדנו שכמו שהמדבר, האש והמים הם חינמיים ופתוחים לכל העולם – כך גם התורה פתוחה לכל אדם שרוצה לבוא וללמוד, ללא שום מחיצות או תנאים מוקדמים.",
+        "נשא": "הרחבה לפרשת נשא: ברכת כהנים מסתיימת במילה 'שָׁלוֹם'. חז\"ל מחדשים: 'לא מצא הקדוש ברוך הוא כלי מחזיק ברכה לישראל אלא השלום'. כלומר, גם אם אדם קיבל את כל הברכות שבעולם, ללא שלום ואחדות פנימית אין לו מקום להכיל ולשמור אותן.",
+        "בהעלותך": "הרחבה לפרשת בהעלותך: התורה מציינת שמשה רבינו היה 'עָנָו מְאֹד מִכֹּל הָאָדָם'. החידוש הוא שענווה אמיתית אינה אומרת שאדם לא מכיר בכוחות שלו – משה ידע היטב שהוא המנהיג, אך הוא החזיק בתודעה שכל הכוחות הללו הם מתנת חינם מהבורא.",
+        "שלח": "הרחבה לפרשת שלח: כשיהושע וכלב ניסו לעצור את פחד העם הם אמרו 'אַךְ בַּה' אַל תִּמְרֹדוּ וְאַתֶּם אַל תִּירְאוּ אֶת עַם הָאָרֶץ כִּי לַחְמֵנוּ הֵם'. החידוש הוא שכאשר האמונה בה' חזקה, האתגרים והקשיים הגדולים ביותר הופכים להיות כמו 'לחם' – דבר שמזין ומצמיח אותנו.",
+        "קרח": "הרחבה לפרשת קרח: חז\"ל במסכת אבות קובעים שמחלוקת קרח היא 'מחלוקת שאינה לשם שמיים'. ההבדל הוא שבמחלוקת לשם שמיים (כמו הלל ושמאי) המטרה היא בירור האמת ולכן יש כבוד הדדי, ואילו במחלוקת של קרח המטרה הייתה ניצחון אישי וכבוד, ולכן סופה אבדון.",
+        "חוקת": "הרחבה לפרשת חוקת: למרות שפרה אדומה היא חוק בלתי מובן, התורה קוראת לה 'זֹאת חֻקַּת הַתּוֹרָה' ולא 'חוקת הפרה'. החידוש מלמד שכל התורה כולה תלויה ביסוד הזה – היכולת של האדם לקבל ולקיים את רצון ה' גם בנקודות שבהן השכל האישי שלו נגמר ולא מבין.",
+        "ivr": "הרחבה לטכנולוגיית IVR: במערכות ניתוב מתקדמות, ניתן לבצע התממשקות לבסיסי נתונים חיצוניים. תכונה זו מאפשרת למערכת הטלפוניה לבדוק נתונים בזמן אמת – למשל, כשהמאזין מקיש קוד זיהוי, המערכת פונה לבסיס הנתונים ומקריאה לו אישית הודעות או שידורים המיועדים לקבוצה שלו.",
+        "מרכזיה": "הרחבה למרכזיית טלפוניה: מרכזיות מודרניות מבוססות תוכנה מאפשרות הפקת דוחות מפורטים על זמני המתנה, כמות שיחות נכנסות, וניהול תורים חכם המשפר את יעילות התקשורת בארגון.",
+        "טלפון": "הרחבה למערכות טלפון: טכנולוגיית ה-VoIP מאפשרת לחבר שלוחות טלפון מכל מקום בעולם לאותה מרכזיה ארגונית דרך רשת מאובטחת, ובכך יוצרת רשת תקשורת אחידה וקהילתית ללא מגבלה גאוגרפית.",
+        "מחשב": "הרחבה לחומרת מחשב: המהירות של זיכרון ה-RAM גבוהה במאות אחוזים ממהירות הדיסק הקשיח. המעבד שולף נתונים ישירות מה-RAM במהלך העבודה, ולכן שדרוג נפח ה-RAM משפר משמעותית את מהירות התגובה של המחשב.",
+        "קוד": "הרחבה לשפות פיתוח: שילוב של HTML (מבנה), CSS (עיצוב) ו-JavaScript (לוגיקה וזיכרון) בקובץ אחד מאפשר יצירת אפליקציות מקומיות עצמאיות (Client-Side) הרצות במלואן על הדפדפן שלך ללא צורך באינטרנט.",
+        "מודלים": "הרחבה למודלי AI: אימון מודלים מבוסס על רשתות נוירונים עמוקות (Deep Learning). המודל לומד לזהות תבניות מורחבות במידע ובכך מפתח יכולת להשיב על שאלות חדשות לפי ההקשר.",
+        "בינה מלאכותית": "הרחבה לבינה מלאכותית: כיום תחומי ה-AI מתפתחים לעיבוד רב-מודאלי (Multimodal), כלומר מודל יחיד שמסוגל לעבד ולחבר במקביל נתוני טקסט, קול, קוד ותמונות תחת מערכת הקשר אחת."
+    };
+
+    function cleanPhoneInput(input) {
+        input.value = input.value.replace(/[^0-9-]/g, '');
+    }
+
+    // טעינת המצב השמור
+    window.onload = function() {
+        const savedUser = localStorage.getItem("ai_user_data");
+        if (savedUser) {
+            const data = JSON.parse(savedUser);
+            userFirstName = data.firstName;
+            userLastName = data.lastName;
+            userPhone = data.phone;
+            showChatContainer(true);
+        }
+    };
+
+    function handleRegistration() {
+        const firstName = document.getElementById("regFirstName").value.trim();
+        const lastName = document.getElementById("regLastName").value.trim();
+        const phone = document.getElementById("regPhone").value.trim();
+
+        let isValid = true;
+
+        if (firstName.length < 2) { document.getElementById("errFirstName").style.display = "block"; isValid = false; }
+        else { document.getElementById("errFirstName").style.display = "none"; }
+
+        if (lastName.length < 2) { document.getElementById("errLastName").style.display = "block"; isValid = false; }
+        else { document.getElementById("errLastName").style.display = "none"; }
+
+        if (phone.replace(/-/g, '').length < 7) { document.getElementById("errPhone").style.display = "block"; isValid = false; }
+        else { document.getElementById("errPhone").style.display = "none"; }
+
+        if (!isValid) return;
+
+        userFirstName = firstName;
+        userLastName = lastName;
+        userPhone = phone;
+
+        localStorage.setItem("ai_user_data", JSON.stringify({ firstName, lastName, phone }));
+        showChatContainer(false);
+    }
+
+    function showChatContainer(isDirectLoad) {
+        const registerCard = document.getElementById("registerCard");
+        const chatCard = document.getElementById("chatCard");
+        const chatMessages = document.getElementById("chatMessages");
+
+        document.getElementById("chatHeaderTitle").textContent = `הצ'אט המשולב של ${userFirstName}`;
+
+        const savedHistory = localStorage.getItem("chat_history_html");
+        if (savedHistory) {
+            chatMessages.innerHTML = savedHistory;
+        } else {
+            chatMessages.innerHTML = `
+                <div class="message ai-message">שלום ${userFirstName} ${userLastName}!\nהתחברת בהצלחה למערכת השמורה.\n\nהמערכת מצוידת כעת במנגנון זיכרון הקשר חכם. נסה לשאול אותי על נושא מסוים (למשל: פרשת שלח, או מה זה IVR), ולאחר מכן תוכל פשוט לבקש 'תרחיב לי על זה' או 'תן לי עוד מידע' והמערכת תבין לבד מה היה נושא ההודעות האחרונות!</div>
+            `;
+        }
+
+        if (isDirectLoad) {
+            registerCard.style.display = "none";
+            chatCard.style.display = "flex";
+            chatCard.style.opacity = "1";
+            chatCard.style.transform = "translateY(0)";
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        } else {
+            registerCard.style.opacity = "0";
+            registerCard.style.transform = "translateY(-20px)";
+            setTimeout(() => {
+                registerCard.style.display = "none";
+                chatCard.style.display = "flex";
+                setTimeout(() => { chatCard.style.opacity = "1"; chatCard.style.transform = "translateY(0)"; chatMessages.scrollTop = chatMessages.scrollHeight; }, 50);
+            }, 400);
+        }
+    }
+
+    function handleLogout() {
+        localStorage.removeItem("ai_user_data");
+        localStorage.removeItem("chat_history_html");
+        location.reload();
+    }
+
+    // פונקציית עיבוד התשובה המנהלת את זיכרון ההקשר
+    function getAIResponse(text) {
+        const cleanText = text.toLowerCase().trim().replace(/[?.!,:;]/g, '');
+        
+        // הגדרת מילות מפתח שמצביעות על בקשת המשכיות/הרחבה
+        const expansionKeywords = ["לא אבנתי", "להרחיב", "תרחיב", "הרחבה", "מידע נוסף", "מה", "פרט"];
+        const isLookingForExpansion = expansionKeywords.some(keyword => cleanText.includes(keyword));
+
+        // שלב א': אם המשתמש מבקש להרחיב ויש נושא קודם נעול בזיכרון
+        if (isLookingForExpansion && lastTopicContext !== "") {
+            if (contextExpansions[lastTopicContext]) {
+                return contextExpansions[lastTopicContext];
+            } else {
+                return `אני זוכר שדיברנו קודם על נושא ה"${lastTopicContext}", אך לא מצאתי במאגר המקומי פסקת הרחבה מותאמת עבור ערך זה.\n\nנסה לשאול אותי על נושא אחר ממאגר המידע!`;
+            }
+        }
+
+        // שלב ב': סריקה רגילה של המאגר הכללי ועדכון נושא ההקשר במידה ונמצאה מילת מפתח
+        if (cleanText.includes("במדבר")) { lastTopicContext = "במדבר"; return responses["במדבר"](); }
+        if (cleanText.includes("נשא")) { lastTopicContext = "נשא"; return responses["נשא"](); }
+        if (cleanText.includes("בהעלותך")) { lastTopicContext = "בהעלותך"; return responses["בהעלותך"](); }
+        if (cleanText.includes("שלח")) { lastTopicContext = "שלח"; return responses["שלח"](); }
+        if (cleanText.includes("קרח")) { lastTopicContext = "קרח"; return responses["קרח"](); }
+        if (cleanText.includes("חוקת")) { lastTopicContext = "חוקת"; return responses["חוקת"](); }
+        if (cleanText.includes("תורה")) { lastTopicContext = "תורה"; return responses["תורה"](); }
+        
+        if (cleanText.includes("ivr") || cleanText.includes("נתב שיחות")) { lastTopicContext = "ivr"; return responses["ivr"](); }
+        if (cleanText.includes("מרכזיה")) { lastTopicContext = "מרכזיה"; return responses["מרכזיה"](); }
+        if (cleanText.includes("טלפון")) { lastTopicContext = "טלפון"; return responses["טלפון"](); }
+        if (cleanText.includes("מחשב")) { lastTopicContext = "מחשב"; return responses["מחשב"](); }
+        if (cleanText.includes("קוד")) { lastTopicContext = "קוד"; return responses["קוד"](); }
+        if (cleanText.includes("מודל")) { lastTopicContext = "מודלים"; return responses["מודלים"](); }
+        if (cleanText.includes("בינה מלאכותית") || cleanText.includes("ai")) { lastTopicContext = "בינה מלאכותית"; return responses["בינה מלאכותית"](); }
+
+        for (let key in responses) {
+            if (cleanText.includes(key)) {
+                lastTopicContext = key; // נעילת ההקשר האחרון
+                return responses[key]();
+            }
+        }
+        
+        return `היי ${userFirstName}, המנוע המקומי לא מצא התאמה מדויקת עבור המילים: "${text}".\n\nלפרטים 0583283388`;
+    }
+
+    function sendMessage() {
+        const inputField = document.getElementById("userInput");
+        const sendBtn = document.getElementById("sendBtn");
+        const messageText = inputField.value.trim();
+        
+        if (messageText === "") return;
+
+        const chatMessages = document.getElementById("chatMessages");
+
+        const userDiv = document.createElement("div");
+        userDiv.className = "message user-message";
+        userDiv.textContent = messageText;
+        chatMessages.appendChild(userDiv);
+
+        inputField.value = "";
+        inputField.disabled = true;
+        sendBtn.disabled = true;
+
+        const thinkingContainer = document.createElement("div");
+        thinkingContainer.className = "thinking-container";
+        thinkingContainer.innerHTML = `
+            <div class="thinking-text"><span>מנתח הקשר, שולף נתונים ומפיק תשובה... </span><span style="margin-right:15px;" class="dot-flashing"></span></div>
+            <div class="progress-bar-container"><div class="progress-bar-fill" id="pFill"></div></div>
+        `;
+        chatMessages.appendChild(thinkingContainer);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        let progress = 0;
+        const pFill = document.getElementById("pFill");
+        const progressInterval = setInterval(() => {
+            progress += 2;
+            if (pFill) pFill.style.width = progress + "%";
+            if (progress >= 100) clearInterval(progressInterval);
+        }, 100);
+
+        setTimeout(() => {
+            clearInterval(progressInterval);
+            chatMessages.removeChild(thinkingContainer);
+
+            const aiDiv = document.createElement("div");
+            aiDiv.className = "message ai-message";
+            aiDiv.textContent = getAIResponse(messageText);
+            chatMessages.appendChild(aiDiv);
+            
+            inputField.disabled = false;
+            sendBtn.disabled = false;
+            inputField.focus();
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            localStorage.setItem("chat_history_html", chatMessages.innerHTML);
+        }, 5000);
+    }
+
+    function handleKeyPress(event) {
+        const inputField = document.getElementById("userInput");
+        if (event.key === "Enter" && inputField && !inputField.disabled) {
+            sendMessage();
+        }
+    }
+</script>
+
+</body>
+</html>
